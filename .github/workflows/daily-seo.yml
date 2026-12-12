@@ -1,0 +1,32 @@
+name: MEMO technical growth validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: memo-growth-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate repository
+        run: python3 growth-engine/validate.py
+      - name: Audit published website
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 growth-engine/audit.py > audit.json
+          cat audit.json
+          python3 -c 'import json; d=json.load(open("audit.json")); assert d["sitemap_valid"] and not d["errors"] and d["accessible_canonical_html"] == d["sitemap_entries"], "Live audit failed"'
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: memo-technical-audit
+          path: audit.json
+          retention-days: 7
