@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Gate deployment on repository validation
+        run: python3 growth-engine/validate.py
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
@@ -30,3 +32,15 @@ jobs:
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published canonical pages
+        run: |
+          for attempt in 1 2 3 4 5; do
+            python3 growth-engine/audit.py > /tmp/memo-audit.json
+            if python3 -c 'import json; d=json.load(open("/tmp/memo-audit.json")); assert d["sitemap_valid"] and not d["errors"] and d["accessible_canonical_html"] == d["sitemap_entries"]'; then
+              cat /tmp/memo-audit.json
+              exit 0
+            fi
+            sleep 15
+          done
+          cat /tmp/memo-audit.json
+          exit 1
