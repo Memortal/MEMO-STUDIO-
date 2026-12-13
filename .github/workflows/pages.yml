@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Test optimization and recovery in isolated fixtures
+        run: python3 growth-engine/test_optimize.py
       - name: Maintain canonical sitemap
         run: python3 growth-engine/optimize.py
       - name: Gate deployment on repository validation
